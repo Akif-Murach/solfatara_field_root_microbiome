@@ -67,8 +67,26 @@ is_leaf <- str_detect(rownames(plant_datag), "Leaf")
 data_leaf <- plant_datag[is_leaf, ]
 data_root <- plant_datag[!is_leaf, ]
 
-data_leaff <- data_leaf[, colSums(data_leaf) > 0]
-data_rootf <- data_root[, colSums(data_root) > 0]
+# Conservatively exclude leaf samples with uncertain reference identities
+# before constructing the reference database to minimize uncertainty
+# in root host identification.
+# Exclusion criteria:
+# 1. Morphology-based identification was uncertain and subsequently
+#    resolved using sequence data.
+# 2. Sample ID correspondence was retrospectively reconstructed from
+#    laboratory records but was not independently verified experimentally.
+exclude <- c("Leaf11", "Leaf15", "Leaf58")
+data_leafx <- data_leaf[!rownames(data_leaf) %in% exclude, , drop = FALSE]
+
+# Remove OTUs with zero read counts.
+data_leaff <- data_leafx[, colSums(data_leafx) > 0, drop = FALSE]
+data_rootf <- data_root[, colSums(data_root) > 0, drop = FALSE]
+
+# Verify that the set of detected leaf OTUs remains unchanged
+# after sample exclusion.
+setequal(
+  colnames(data_leaf)[colSums(data_leaf) > 0],
+  colnames(data_leaff))
 
 # Save processed root and leaf sequence tables.
 saveRDS(
